@@ -54,7 +54,23 @@ The site comes with a [Pages CMS](https://pagescms.org/) configuration in `.page
 - External links embedded in page text are stored in simple Markdown notation: `[linked text](https://example.com)` and displayed as clickable links on the website. Preserve that format when editing plain text.
 - `order` controls item order in each collection (lower numbers appear first). Publication year and type filters work from the `year` and `kind` fields; blank `url` creates a non-clickable publication title.
 - Avoid adding HTML or untrusted scripts to the content. Text is rendered as plain text and only validated `https://`/`http://` inline links become anchors.
-- To add images later, uploads can be stored in `assets/uploads`. The current template does not automatically display custom photo fields.
+- Group-member portraits can be uploaded through the Pages CMS **Profile photo** image field. Images are stored in `assets/uploads/` and appear on the relevant People card after the next GitHub Pages deployment. If no photo is selected, the card displays initials.
+
+## Colour and typography
+
+The visual system uses **graphite, slate and restrained cobalt-blue/sea-glass accents** in dark mode, paired with **contrasting steel-blue surfaces, crisp white cards, and deeper blue/teal accents** in light mode. Page titles use Lexend for a more distinctive modern feel, paired with Lora for italic editorial emphasis. Both fonts are bundled as local WOFF2 assets (`assets/fonts/`) so the website does not require Google Fonts or another external font service. The font files are distributed under the included SIL Open Font License 1.1.
+
+## Appearance: dark and light modes
+
+The website opens in **dark mode** by default. Visitors can select **Light mode** or **Dark mode** using the button in the top navigation. The preference is saved in local browser storage and a cookie, and internal page links also carry the selected theme so it remains consistent even if browser storage is unavailable. Opening a direct URL with `?theme=light` selects light mode, while a fresh visit without a saved preference defaults to dark mode. A slim progress indicator tracks scroll position; research and people cards have subtle hover interactions. Motion-reduction preferences are respected, and the large homepage atom illustration stays fixed rather than floating.
+
+## Profile photos and LinkedIn links
+
+The **Group members** CMS collection now includes an optional **Profile photo** image-picker field for every boxed member card. Upload a portrait in Pages CMS and save. The image will be stored in `assets/uploads/`, included by the GitHub deployment workflow and displayed in the corresponding card. If the field is empty or the file cannot load, initials remain as a fallback. Only use photographs you have permission to publish.
+
+**Existing profile photos have not been republished:** the prior public site's image assets could not be retrieved reliably, so all 12 profile fields are blank and no unverified person's photo has been substituted. Add approved portraits through the CMS to restore them individually.
+
+The **Contact** page includes an embedded Google Maps map for Building 46, Highfield Campus, with an external directions link as a fallback. Map display requires internet access and can be restricted by browser privacy settings or network controls.
 
 ## People page layout and optional LinkedIn profiles
 
