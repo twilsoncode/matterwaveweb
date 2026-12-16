@@ -29,6 +29,69 @@
     if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     return a;
   };
+  // Visitors start in dark mode. Persist a choice in storage and in navigation URLs
+  // so it also survives browsing when storage/cookies are unavailable.
+  const themeButton = document.querySelector('.theme-toggle');
+  const themeIcon = themeButton.querySelector('.theme-symbol');
+  const themeLabel = themeButton.querySelector('.theme-label');
+  const moon = '<path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>';
+  const sun = '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
+  const applyTheme = (name) => {
+    const light = name === 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    themeButton.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+    themeButton.setAttribute('aria-pressed', String(light));
+    themeButton.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+    themeLabel.textContent = light ? 'Dark mode' : 'Light mode';
+    themeIcon.innerHTML = light ? sun : moon;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = light ? '#e4ebf1' : '#0f141b';
+  };
+  applyTheme(document.documentElement.dataset.theme);
+  // A direct ?theme=light URL is a preference too, not just a one-page preview.
+  try {
+    const direct = new URL(location.href).searchParams.get('theme');
+    if (direct === 'light' || direct === 'dark') {
+      try { localStorage.setItem('matterwave-theme', direct); } catch (_) { /* optional */ }
+      try { document.cookie = 'matterwave-theme=' + direct + '; path=/; max-age=31536000; SameSite=Lax'; } catch (_) { /* optional */ }
+    }
+  } catch (_) { /* navigation is independent of browser storage */ }
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem('matterwave-theme', next); } catch (_) { /* storage optional */ }
+    try { document.cookie = 'matterwave-theme=' + next + '; path=/; max-age=31536000; SameSite=Lax'; } catch (_) { /* cookies optional */ }
+    try {
+      const current = new URL(location.href);
+      if (next === 'light') current.searchParams.set('theme', 'light');
+      else current.searchParams.delete('theme');
+      history.replaceState(null, '', current.href);
+    } catch (_) { /* URL updates may be restricted on local file previews */ }
+  });
+  document.addEventListener('click', (event) => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || event.defaultPrevented) return;
+    const raw = anchor.getAttribute('href');
+    if (!raw || raw.startsWith('#')) return;
+    try {
+      const destination = new URL(raw, location.href);
+      if (destination.origin !== location.origin || !/\.html$/i.test(destination.pathname)) return;
+      if (document.documentElement.dataset.theme === 'light') destination.searchParams.set('theme', 'light');
+      else destination.searchParams.delete('theme');
+      anchor.href = destination.href;
+    } catch (_) { /* Leave invalid/external URLs unchanged */ }
+  }, true);
+  const progress = document.querySelector('.scroll-progress');
+  let frame = false;
+  const updateProgress = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (progress) progress.style.transform = `scaleX(${max > 0 ? Math.min(1,window.scrollY/max) : 0})`;
+    frame = false;
+  };
+  window.addEventListener('scroll', () => {
+    if (!frame) { frame = true; requestAnimationFrame(updateProgress); }
+  }, {passive:true});
+  updateProgress();
   // Markdown-style links in content paragraphs become safe DOM nodes (never innerHTML).
   const inline = (element, text = '') => {
     const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -107,7 +170,19 @@
       const card = elem('article','person-card'+(!i?' lead':''));
       const avatar = elem('span','person-avatar',person.name.replace(/^(Professor|Dr)\s+/,'').split(' ').map(s=>s[0]).filter(Boolean).slice(0,2).join(''));
       avatar.setAttribute('aria-hidden','true');
-      add(card,avatar,elem('h2','person-name',person.name),elem('p','person-role',person.role));
+      const photoPath = typeof person.photo === 'string' ? person.photo.trim() : '';
+      // Only uploaded, repository-hosted images are allowed; no remote image tracking.
+      const validPhoto = /^assets\/uploads\/[a-zA-Z0-9/_ .%()-]+\.(?:png|jpg|jpeg|webp|gif|avif)$/i.test(photoPath) && !photoPath.includes('..');
+      if (validPhoto) {
+        const photo = elem('img','person-photo');
+        photo.src = photoPath;
+        photo.alt = 'Portrait of ' + person.name;
+        photo.loading = 'lazy';
+        photo.decoding = 'async';
+        photo.onerror = () => { photo.replaceWith(avatar); };
+        card.append(photo);
+      } else card.append(avatar);
+      add(card,elem('h2','person-name',person.name),elem('p','person-role',person.role));
       if (person.research_area) card.append(para('Research Area: ' + person.research_area,'person-focus'));
       if (person.interests) card.append(para('Interests: ' + person.interests,'person-focus'));
       if (person.room) card.append(para('Room: ' + person.room,'person-detail'));
@@ -246,6 +321,21 @@
     aside.append(email);
     add(grid,address,aside);
     container.append(section('',info.organisation),section('',info.campus),grid);
+    const mapSection = section('Find us on the map');
+    mapSection.classList.add('map-section');
+    const mapFrame = elem('div','map-frame');
+    const frame = elem('iframe','google-map');
+    frame.title='Google Maps — University of Southampton, Highfield Campus, Building 46';
+    const mapQuery = 'University of Southampton Building 46 Highfield Campus Southampton SO17 1BJ';
+    frame.src = 'https://www.google.com/maps?q=' + encodeURIComponent(mapQuery) + '&output=embed';
+    frame.loading='lazy';
+    frame.referrerPolicy='no-referrer-when-downgrade';
+    frame.setAttribute('allowfullscreen','');
+    mapFrame.append(frame);
+    mapSection.append(mapFrame);
+    const mapActions = elem('div','map-actions');
+    mapActions.append(link('Open directions in Google Maps ↗','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQuery),true));
+    mapSection.append(mapActions);
     section('Traveling by Car',info.car);
     section('Traveling by train',info.train);
   }
