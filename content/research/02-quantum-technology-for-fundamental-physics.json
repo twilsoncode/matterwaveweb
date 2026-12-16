@@ -1,0 +1,5 @@
+{
+  "title": "Quantum Technology for Fundamental Physics",
+  "body": "We are using Meissner levitation to trap ferromagnetic microparticles at low temperatures and in vacuum. Our goal is to use the rotational and translational motion of the ferromagnets to measure tiny forces and fields interacting with the particle. E.g. our magnets are expected to enable the detection of magnetic fields at record low levels, where other systems are limited by the standard quantum limit. We have achieved experiments with microparticles moving at ultra-low damping and have use this to set bounds on dissipative collapse models, the dissipative Diosi-Penrose model and a stochastic space-time metric model. We have also proposed to use our magnetic particle as a gyroscope in a macroscopic version of a Spin-control experiment in order to test interactions beyond the standard model, or to test for deviations in two-particle interactions due to fifth forces, Dark Energy or similar predictions from high-energy physics (HEP) from within and beyond the standard model.",
+  "order": 2
+}
