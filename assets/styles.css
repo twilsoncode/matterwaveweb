@@ -51,3 +51,8 @@
   background: #0a66c2;
   color: white;
 }
+/* Keep the homepage atom illustration stationary. Other elements are unchanged. */
+body[data-page="index"] .inner-hero .hero-art img {
+  animation: none;
+  transform: none;
+}
